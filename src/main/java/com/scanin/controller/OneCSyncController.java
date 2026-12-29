@@ -2,9 +2,11 @@ package com.scanin.controller;
 
 import com.scanin.dao.entity.Attendance;
 import com.scanin.dao.entity.EmployeeTask;
+import com.scanin.dao.entity.OfficeConfig;
 import com.scanin.dao.entity.User;
 import com.scanin.dao.repository.AttendanceRepository;
 import com.scanin.dao.repository.EmployeeTaskRepository;
+import com.scanin.dao.repository.OfficeConfigRepository;
 import com.scanin.dao.repository.UserRepository;
 import com.scanin.exception.ResourceNotFoundException;
 import com.scanin.util.Role;
@@ -16,26 +18,36 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.security.SecureRandom;
 
 @RestController
 @RequestMapping("/api/1c")
+@SecurityRequirement(name = "oneCApiKey")
 @RequiredArgsConstructor
 public class OneCSyncController {
-    private volatile boolean employeeSyncRequested = true;
+    private static final SecureRandom ACTIVATION_RANDOM = new SecureRandom();
+    private static final String ACTIVATION_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private final UserRepository userRepository;
     private final EmployeeTaskRepository taskRepository;
     private final AttendanceRepository attendanceRepository;
+    private final OfficeConfigRepository officeConfigRepository;
 
     // 1. 1C-də İşçi (Employees) yaradılanda və ya dəyişdiriləndə Java bazasına sinxronizasiya edir:
     @PostMapping("/employee")
     @Transactional
-    public ResponseEntity<Map<String, Object>> syncEmployeeFrom1C(@RequestBody OneCEmployeeDto dto) {
+    public ResponseEntity<Map<String, Object>> syncEmployeeFrom1C(@Valid @RequestBody OneCEmployeeDto dto) {
         String empCode = normalizeCodeToJava(dto.getCode()); // "000000001" -> "EMP-001"
         String fullName = ((dto.getFirstName() != null ? dto.getFirstName() : "") + " " +
                 (dto.getLastName() != null ? dto.getLastName() : "")).trim();
@@ -49,19 +61,24 @@ public class OneCSyncController {
 
         user.setFullName(fullName.isEmpty() ? dto.getDescription() : fullName);
         user.setPosition(dto.getPosition() != null && !dto.getPosition().isBlank() ? dto.getPosition() : "İşçi");
+        if (dto.getActive() != null) user.setActive(dto.getActive());
+        ensureActivationCode(user);
         userRepository.save(user);
 
-        return ResponseEntity.ok(Map.of(
-                "success", true,
-                "employeeCode", empCode,
-                "message", "İşçi ScanIn bazasına uğurla sinxronizasiya olundu!"
-        ));
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("employeeCode", empCode);
+        result.put("message", "İşçi ScanIn bazasına uğurla sinxronizasiya olundu!");
+        if (user.getUsername() == null && user.getRole() == Role.EMPLOYEE) {
+            result.put("activationCode", user.getActivationCode());
+        }
+        return ResponseEntity.ok(result);
     }
 
     // 2. 1C-də "WorkTasks" sənədi yazılıb təsdiqlənəndə birbaşa Java-dakı işçinin panelinə düşür:
     @PostMapping("/task")
     @Transactional
-    public ResponseEntity<Map<String, Object>> syncTaskFrom1C(@RequestBody OneCTaskDto dto) {
+    public ResponseEntity<Map<String, Object>> syncTaskFrom1C(@Valid @RequestBody OneCTaskDto dto) {
         String empCode = normalizeCodeToJava(dto.getEmployeeCode()); // "000000001" -> "EMP-001"
 
         User user = userRepository.findByEmployeeCode(empCode)
@@ -163,23 +180,16 @@ public class OneCSyncController {
         return ResponseEntity.ok(Map.of(
                 "attendances", attendanceList,
                 "tasks", taskList,
-                "syncEmployeesNeeded", this.employeeSyncRequested
+                "syncEmployeesNeeded", officeConfigRepository.findById(1L)
+                        .map(OfficeConfig::isEmployeeSyncRequested).orElse(false)
         ));
-    }
-
-    @PostMapping("/request-employees-sync")
-    public Map<String, Object> requestEmployeesSync() {
-        this.employeeSyncRequested = true;
-        return Map.of(
-                "success", true,
-                "message", "Sinxronizasiya sorğusu göndərildi!"
-        );
     }
 
     @PostMapping("/employees/batch")
     @Transactional
-    public Map<String, Object> syncAllEmployeesBatch(@RequestBody List<OneCEmployeeDto> employees) {
+    public Map<String, Object> syncAllEmployeesBatch(@Valid @RequestBody @Size(max = 500) List<@Valid OneCEmployeeDto> employees) {
         int count = 0;
+        List<Map<String, String>> activationCodes = new ArrayList<>();
         for (OneCEmployeeDto dto : employees) {
             String empCode = normalizeCodeToJava(dto.getCode());
             if (empCode.isEmpty()) continue;
@@ -197,16 +207,40 @@ public class OneCSyncController {
 
             user.setFullName(finalName != null ? finalName : empCode);
             user.setPosition(dto.getPosition() != null && !dto.getPosition().isBlank() ? dto.getPosition() : "Developer");
+            if (dto.getActive() != null) user.setActive(dto.getActive());
+            ensureActivationCode(user);
             userRepository.save(user);
+            if (user.getUsername() == null && user.getRole() == Role.EMPLOYEE) {
+                activationCodes.add(Map.of("employeeCode", empCode, "activationCode", user.getActivationCode()));
+            }
             count++;
         }
-        this.employeeSyncRequested = false;
+        OfficeConfig syncConfig = officeConfigRepository.findById(1L)
+                .orElseThrow(() -> new IllegalStateException("Ofis konfiqurasiyası tapılmadı."));
+        syncConfig.setEmployeeSyncRequested(false);
+        officeConfigRepository.save(syncConfig);
 
         return Map.of(
                 "success", true,
                 "syncedCount", count,
+                "activationCodes", activationCodes,
                 "message", count + " işçi 1C-dən köçürüldü!"
         );
+    }
+
+    private void ensureActivationCode(User user) {
+        if (user.getRole() != Role.EMPLOYEE || user.getUsername() != null
+                || (user.getActivationCode() != null && !user.getActivationCode().isBlank()
+                && user.getActivationCodeExpiresAt() != null
+                && user.getActivationCodeExpiresAt().isAfter(LocalDateTime.now()))) {
+            return;
+        }
+        StringBuilder code = new StringBuilder(16);
+        for (int i = 0; i < 16; i++) {
+            code.append(ACTIVATION_ALPHABET.charAt(ACTIVATION_RANDOM.nextInt(ACTIVATION_ALPHABET.length())));
+        }
+        user.setActivationCode(code.toString());
+        user.setActivationCodeExpiresAt(LocalDateTime.now().plusDays(7).truncatedTo(ChronoUnit.SECONDS));
     }
 
 
@@ -275,22 +309,41 @@ public class OneCSyncController {
 
     @Data
     public static class OneCEmployeeDto {
+        @NotBlank
+        @Size(max = 50)
+        @Pattern(regexp = "^[A-Za-z0-9._-]+$")
         private String code;
+        @Size(max = 100)
         private String description;
+        @Size(max = 100)
         private String firstName;
+        @Size(max = 100)
         private String lastName;
+        @Size(max = 100)
         private String position;
+        @Size(max = 50)
         private String phone;
+        private Boolean active;
     }
 
     @Data
     public static class OneCTaskDto {
+        @NotBlank
+        @Size(max = 100)
         private String external1cId;
+        @NotBlank
+        @Size(max = 50)
+        @Pattern(regexp = "^[A-Za-z0-9._-]+$")
         private String employeeCode;
+        @NotBlank
+        @Size(max = 300)
         private String title;
+        @Size(max = 1000)
         private String description;
         private LocalDateTime deadline;
+        @Size(max = 255)
         private String assignedBy;
+        @Size(max = 50)
         private String priority;
     }
 }

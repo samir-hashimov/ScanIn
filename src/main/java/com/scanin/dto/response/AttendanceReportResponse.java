@@ -35,4 +35,5 @@ public class AttendanceReportResponse {
     private Double longitude;
     private boolean external;
     private String locationNote;
+    private boolean absent;
 }

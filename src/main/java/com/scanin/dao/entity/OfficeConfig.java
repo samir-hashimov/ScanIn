@@ -24,4 +24,8 @@ public class OfficeConfig {
 
     @Column(name = "updated_by", length = 50)
     private String updatedBy;
+
+    @Column(name = "employee_sync_requested", nullable = false)
+    @Builder.Default
+    private boolean employeeSyncRequested = true;
 }

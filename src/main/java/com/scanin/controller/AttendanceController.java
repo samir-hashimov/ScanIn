@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/attendance")
@@ -67,13 +66,4 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.recordFieldVisit(authentication.getName(), request));
     }
 
-    @PostMapping("/attendance/{id}/verify")
-    public ResponseEntity<Map<String, String>> verifyFieldVisit(
-            @PathVariable Long id,
-            @RequestParam(required = false) Boolean approved) {
-        attendanceService.verifyFieldVisit(id, Boolean.TRUE.equals(approved));
-        return ResponseEntity.ok(Map.of(
-                "message", "Kənardan giriş birbaşa qeydə alınır. HR təsdiqi tələb olunmur."
-        ));
-    }
 }

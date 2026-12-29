@@ -28,5 +28,12 @@ import org.springframework.context.annotation.Configuration;
         bearerFormat = "JWT",
         in = SecuritySchemeIn.HEADER
 )
+@SecurityScheme(
+        name = "oneCApiKey",
+        description = "ONE_C_API_KEY mühit dəyişənində saxlanan inteqrasiya açarı.",
+        type = SecuritySchemeType.APIKEY,
+        in = SecuritySchemeIn.HEADER,
+        paramName = "X-1C-API-Key"
+)
 public class OpenApiConfig {
 }

@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import jakarta.annotation.PostConstruct;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -16,14 +17,24 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String secretString;
 
-    @Value("${jwt.expiration-ms:31536000000}") // Default: 365 gün (1 il)
+    @Value("${jwt.expiration-ms:43200000}")
     private long expirationMs;
+
+    @PostConstruct
+    void validateConfiguration() {
+        if (secretString == null || secretString.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET ən azı 32 bayt olmalıdır.");
+        }
+        if (expirationMs <= 0) {
+            throw new IllegalStateException("JWT token ömrü müsbət olmalıdır.");
+        }
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secretString.getBytes(StandardCharsets.UTF_8));
     }
 
-    // 1. İşçi ilk dəfə login olanda ona 1 illik Token yaradırıq:
+    // Token ömrü konfiqurasiyada 12 saatdır.
     public String generateToken(String username, String role) {
         return Jwts.builder()
                 .subject(username)

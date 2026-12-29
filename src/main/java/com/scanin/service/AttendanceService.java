@@ -4,6 +4,7 @@ import com.scanin.dao.entity.Attendance;
 import com.scanin.dao.entity.User;
 import com.scanin.dao.repository.AttendanceRepository;
 import com.scanin.dao.repository.UserRepository;
+import com.scanin.dao.repository.OfficeConfigRepository;
 import com.scanin.dto.request.FieldVisitRequest;
 import com.scanin.dto.request.ScanActionRequest;
 import com.scanin.dto.response.AttendanceReportResponse;
@@ -13,6 +14,7 @@ import com.scanin.mapper.AttendanceMapper;
 import com.scanin.util.ApprovalStatus;
 import com.scanin.util.ArrivalStatus;
 import com.scanin.util.DepartureStatus;
+import com.scanin.util.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,12 +38,15 @@ public class AttendanceService {
     private final NotificationService notificationService;
     private final AttendanceMapper attendanceMapper;
     private final UserRepository userRepository;
+    private final OfficeConfigRepository officeConfigRepository;
 
     // İşçi QR oxudanda çağırılan ƏSAS METOD
     @Transactional
     public ScanResponse processQrScan(String username, ScanActionRequest actionRequest, HttpServletRequest httpRequest) {
         // 1. Əvvəlcə işçinin ofis Wi-Fi-da olub-olmadığını yoxlayırıq!
         officeIpService.validateClientIp(httpRequest);
+        officeConfigRepository.findByIdForUpdate(1L)
+                .orElseThrow(() -> new IllegalStateException("Ofis konfiqurasiyası tapılmadı."));
 
         // 2. İşçini bazadan tapırıq
         User user = userService.getByUsername(username);
@@ -248,8 +253,22 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public List<AttendanceReportResponse> getDailyReport(LocalDate date) {
         LocalDate targetDate = (date != null) ? date : LocalDate.now();
-        List<Attendance> records = attendanceRepository.findAllByWorkDateOrderByCheckInTimeAsc(targetDate);
-        return attendanceMapper.toReportResponseList(records);
+        List<AttendanceReportResponse> report = new java.util.ArrayList<>(attendanceMapper.toReportResponseList(
+                attendanceRepository.findAllByWorkDateOrderByCheckInTimeAsc(targetDate)));
+        java.util.Set<String> presentCodes = report.stream()
+                .map(AttendanceReportResponse::getEmployeeCode)
+                .collect(java.util.stream.Collectors.toSet());
+        userRepository.findAllByRoleAndActiveTrue(Role.EMPLOYEE).stream()
+                .filter(user -> !presentCodes.contains(user.getEmployeeCode()))
+                .map(user -> AttendanceReportResponse.builder()
+                        .employeeCode(user.getEmployeeCode())
+                        .fullName(user.getFullName())
+                        .position(user.getPosition())
+                        .workDate(targetDate)
+                        .absent(true)
+                        .build())
+                .forEach(report::add);
+        return report;
     }
 
     // Köməkçi Validasiya Metodu: Səbəb yazılıbsa, boşluqdan və ya 1-2 hərfdən ibarət ola bilməz!
@@ -262,6 +281,8 @@ public class AttendanceService {
     // Kənardan / səfərdən giriş-çıxış: ofis IP-si və HR təsdiqi tələb olunmur, dərhal qeydə alınır.
     @Transactional
     public ScanResponse recordFieldVisit(String username, FieldVisitRequest request) {
+        officeConfigRepository.findByIdForUpdate(1L)
+                .orElseThrow(() -> new IllegalStateException("Ofis konfiqurasiyası tapılmadı."));
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("İstifadəçi tapılmadı!"));
 
@@ -326,6 +347,10 @@ public class AttendanceService {
 
         LocalTime shiftEnd = user.getShiftEndTime() != null ? user.getShiftEndTime() : LocalTime.of(18, 0);
         boolean early = now.toLocalTime().isBefore(shiftEnd);
+        if (early) {
+            validateReasonText(payload.getEarlyLeaveReason(), "Erkən çıxış üçün səbəb yazmaq məcburidir!");
+            attendance.setEarlyLeaveReason(payload.getEarlyLeaveReason().trim());
+        }
         attendance.setCheckOutTime(now);
         attendance.setDepartureStatus(early ? DepartureStatus.EARLY_LEAVE : DepartureStatus.COMPLETED);
         attendance.setApprovalStatus(ApprovalStatus.NOT_REQUIRED);
@@ -423,16 +448,4 @@ public class AttendanceService {
         return value.substring(0, 500);
     }
 
-    // Köhnə HR təsdiq endpoint-i artıq rədd etmir: kənardan giriş birbaşa etibarlı sayılır.
-    @Transactional
-    public void verifyFieldVisit(Long attendanceId, boolean approved) {
-        Attendance attendance = attendanceRepository.findById(attendanceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Qeyd tapılmadı!"));
-
-        attendance.setFieldVisit(true);
-        attendance.setExternal(true);
-        attendance.setApprovalStatus(ApprovalStatus.NOT_REQUIRED);
-        attendance.setSystemNote("Kənardan giriş birbaşa qeydə alınıb, HR təsdiqi tələb olunmur.");
-        attendanceRepository.save(attendance);
-    }
 }

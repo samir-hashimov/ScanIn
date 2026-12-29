@@ -2,6 +2,7 @@ package com.scanin.scheduler;
 
 import com.scanin.dao.entity.Attendance;
 import com.scanin.dao.repository.AttendanceRepository;
+import com.scanin.dao.repository.OfficeConfigRepository;
 import com.scanin.util.DepartureStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import java.util.List;
 public class AttendanceScheduler {
 
     private final AttendanceRepository attendanceRepository;
+    private final OfficeConfigRepository officeConfigRepository;
 
     /**
      * Hər gecə saat 23:59:00-da (Bakı vaxtı ilə) avtomatik işə düşür.
@@ -29,6 +31,8 @@ public class AttendanceScheduler {
     @Scheduled(cron = "0 59 23 * * *", zone = "Asia/Baku")
     @Transactional
     public void autoCloseForgottenCheckouts() {
+        officeConfigRepository.findByIdForUpdate(1L)
+                .orElseThrow(() -> new IllegalStateException("Ofis konfiqurasiyası tapılmadı."));
         LocalDate today = LocalDate.now();
         log.info("🕚 [SCHEDULER] {} tarixi üçün çıxışı unudan işçilər yoxlanılır...", today);
 

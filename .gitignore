@@ -6,6 +6,7 @@ build/
 !**/src/test/**/build/
 
 .env
+/backups/
 
 ### STS ###
 .apt_generated

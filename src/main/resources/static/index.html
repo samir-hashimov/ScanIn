@@ -309,15 +309,19 @@
 
         <div id="activateForm">
             <div class="form-group">
-                <label>HR-ın verdiyi İşçi Kodu (məs: EMP-001)</label>
+                <label>İşçi kodu və 1C-dən alınmış birdəfəlik aktivləşdirmə kodu</label>
                 <input type="text" id="actEmpCode" placeholder="EMP-001" style="text-transform: uppercase;">
+            </div>
+            <div class="form-group">
+                <label>1C-dən aldığınız birdəfəlik aktivləşdirmə kodu</label>
+                <input type="text" id="actCode" autocomplete="one-time-code" maxlength="32">
             </div>
             <div class="form-group">
                 <label>Özünüzə İstifadəçi Adı seçin</label>
                 <input type="text" id="actUsername" placeholder="nickname" autocomplete="username">
             </div>
             <div class="form-group">
-                <label>Özünüzə Şifrə təyin edin (min 6 simvol)</label>
+                <label>Şifrə (ən azı 12 simvol)</label>
                 <input type="password" id="actPassword" placeholder="••••••••" autocomplete="new-password">
                 <span class="toggle-pass" onclick="togglePass('actPassword')">👁️</span>
             </div>
@@ -418,6 +422,7 @@
 
     async function activateAccount() {
         const employeeCode = document.getElementById('actEmpCode').value.trim();
+        const activationCode = document.getElementById('actCode').value.trim();
         const username = document.getElementById('actUsername').value.trim();
         const password = document.getElementById('actPassword').value;
 
@@ -425,7 +430,7 @@
             showAuthError('Zəhmət olmasa bütün xanaları doldurun!');
             return;
         }
-        await sendAuthRequest('/api/auth/activate', {employeeCode, username, password});
+        await sendAuthRequest('/api/auth/activate', {employeeCode, activationCode, username, password});
     }
 
     async function loginAccount() {

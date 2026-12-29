@@ -2,7 +2,6 @@ package com.scanin.controller;
 
 import com.scanin.dto.request.CompleteTaskRequest;
 import com.scanin.dto.request.CreateAdHocActivityRequest;
-import com.scanin.dto.request.CreateTaskRequest;
 import com.scanin.dto.response.TaskResponse;
 import com.scanin.service.TaskService;
 import jakarta.validation.Valid;
@@ -76,13 +75,7 @@ public class TaskController {
         return ResponseEntity.ok(taskService.createAdHocActivity(request, authentication.getName()));
     }
 
-    // 4. HR VƏ 1C ÜÇÜN: İşçiyə yeni tapşırıq təyin etmək:
-    @PostMapping("/hr/tasks")
-    public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody CreateTaskRequest request) {
-        return ResponseEntity.ok(taskService.createOrSyncTask(request));
-    }
-
-    // 5. HR ÜÇÜN: Bütün işçilərin fəaliyyət və tapşırıqlarını izləmək:
+    // HR bütün işçilərin fəaliyyət və tapşırıqlarını izləyir; yeni tapşırıqlar 1C-dən sinxronlaşır.
     @GetMapping("/hr/tasks")
     public ResponseEntity<List<TaskResponse>> getAllTasksForHr() {
         return ResponseEntity.ok(taskService.getAllTasksForHr());

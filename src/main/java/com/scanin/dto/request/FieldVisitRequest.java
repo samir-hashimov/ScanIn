@@ -17,6 +17,9 @@ public class FieldVisitRequest {
     @Size(max = 500, message = "Ünvan qeydi 500 simvoldan uzun ola bilməz")
     private String locationNote;
 
+    @Size(max = 500, message = "Erkən çıxış səbəbi 500 simvoldan uzun ola bilməz")
+    private String earlyLeaveReason;
+
     @DecimalMin(value = "-90.0", message = "Latitude -90 ilə 90 arasında olmalıdır")
     @DecimalMax(value = "90.0", message = "Latitude -90 ilə 90 arasında olmalıdır")
     private Double latitude;

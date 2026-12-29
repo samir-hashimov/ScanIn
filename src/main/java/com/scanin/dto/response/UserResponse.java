@@ -16,4 +16,5 @@ public class UserResponse {
     private Role role;
     private LocalTime shiftStartTime;
     private LocalTime shiftEndTime;
+    private boolean active;
 }

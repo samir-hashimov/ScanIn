@@ -6,6 +6,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.scanin.service.TooManyAuthAttemptsException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -13,6 +14,15 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(TooManyAuthAttemptsException.class)
+    public ResponseEntity<Map<String, Object>> handleTooManyAuthAttempts(TooManyAuthAttemptsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "error", "TOO_MANY_ATTEMPTS",
+                "message", ex.getMessage(),
+                "timestamp", LocalDateTime.now()
+        ));
+    }
 
     // 1. YENİ: DTO Validasiya xətalarını (@NotBlank, @Size, @Pattern) tutan metod:
     @ExceptionHandler(MethodArgumentNotValidException.class)

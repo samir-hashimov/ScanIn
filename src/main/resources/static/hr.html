@@ -514,40 +514,6 @@
         </div>
     </div>
 
-    <!-- 1. Yeni İşçi Əlavə Etmək -->
-    <div class="panel">
-        <h3>➕ Yeni İşçi Kartı Yarat (EMP Kodu Avtomatik Verilir)</h3>
-        <div class="form-row">
-            <div class="form-group">
-                <label>İşçinin Adı və Soyadı</label>
-                <input type="text" id="newFullName" placeholder="Məs: Nuray Əliyeva">
-            </div>
-            <div class="form-group">
-                <label>Vəzifəsi (Gördüyü İş)</label>
-                <input type="text" id="newPosition" placeholder="Məs: Mühasib">
-            </div>
-            <div class="form-group">
-                <label>Rolu</label>
-                <select id="newRole">
-                    <option value="EMPLOYEE">EMPLOYEE (İşçi)</option>
-                    <option value="HR">HR</option>
-                    <option value="ADMIN">ADMIN</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>İş Başlama Saatı</label>
-                <input type="time" id="newShiftStart" value="09:00">
-            </div>
-            <div class="form-group">
-                <label>İş Bitmə Saatı</label>
-                <input type="time" id="newShiftEnd" value="18:00">
-            </div>
-            <button class="btn btn-blue" onclick="createEmployee()">İşçi Yarat</button>
-        </div>
-        <div id="createdEmpAlert" class="hidden"
-             style="margin-top:14px; padding:12px; background:rgba(34,197,94,0.15); border:1px solid #22c55e; border-radius:8px; color:#bbf7d0;"></div>
-    </div>
-
     <!-- 2. Günlük Giriş-Çıxış Hesabatı Cədvəli -->
     <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -585,45 +551,7 @@
         </div>
     </div>
 
-    <!-- 3. İşçiyə yeni tapşırıq -->
-    <div class="panel">
-        <h3>➕ İşçiyə Yeni Tapşırıq Yaz</h3>
-        <div class="form-row">
-            <div class="form-group">
-                <label>İşçi kodu</label>
-                <input type="text" id="taskEmpCode" placeholder="EMP-001">
-            </div>
-            <div class="form-group">
-                <label>Tapşırığın adı</label>
-                <input type="text" id="taskTitle" placeholder="Məs: Aylıq hesabatı yoxla">
-            </div>
-            <div class="form-group">
-                <label>Təsvir</label>
-                <input type="text" id="taskDesc" placeholder="Qısa izah (istəyə bağlı)">
-            </div>
-            <div class="form-group">
-                <label>Deadline</label>
-                <input type="datetime-local" id="taskDeadline">
-            </div>
-            <div class="form-group">
-                <label>Tapşırığı Verən</label>
-                <input type="text" id="taskAssignedBy" value="HR Menecer">
-            </div>
-            <div class="form-group">
-                <label>Prioritet</label>
-                <select id="taskPriority">
-                    <option value="HIGH">HIGH - Yüksək</option>
-                    <option value="NORMAL" selected>NORMAL - Normal</option>
-                    <option value="LOW">LOW - Aşağı</option>
-                </select>
-            </div>
-            <button class="btn btn-green" onclick="createHrTask()">Tapşırığı yaz</button>
-        </div>
-        <div id="taskCreateAlert" class="hidden"
-             style="margin-top:14px; padding:12px; background:rgba(34,197,94,0.15); border:1px solid #22c55e; border-radius:8px; color:#bbf7d0;"></div>
-    </div>
-
-    <!-- 4. İŞÇİLƏRİN FƏALİYYƏT VƏ TAPŞIRIQ MONİTORİNQİ (1C & HR) -->
+    <!-- 3. İŞÇİLƏRİN FƏALİYYƏT VƏ TAPŞIRIQ MONİTORİNQİ (1C) -->
     <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
             <h3>🎯 İşçilərin Fəaliyyət və Tapşırıq Monitorinqi (Deadline Sıralı)</h3>
@@ -687,6 +615,7 @@
                     <th>Username (Aktivlik)</th>
                     <th>İş Qrafiki</th>
                     <th>Rol</th>
+                    <th>Şirkətdə</th>
                 </tr>
                 </thead>
                 <tbody id="usersTableBody"></tbody>
@@ -809,48 +738,20 @@
         alertBox.classList.remove('hidden');
         alertBox.innerText = '⏳ 1C bazasından işçilər sorğulanır...';
 
-        await fetch('/api/1c/request-employees-sync', {
+        const response = await fetch('/api/hr/1c/request-employees-sync', {
             method: 'POST',
             headers: {'Authorization': 'Bearer ' + token}
         });
+
+        if (!response.ok) {
+            alertBox.innerText = 'Sinxronizasiya sorğusu göndərilmədi. Yenidən daxil olub təkrar edin.';
+            return;
+        }
 
         setTimeout(async () => {
             await loadAllUsers();
             alertBox.innerHTML = '✅ Sorğu aktivdir! (Əgər 1C-də avtomatik taymer qoşulmayıbsa, 1C-də <b>"🔄 ScanIn ilə Sinxronizasiya"</b> düyməsinə 1 dəfə klikləyin).';
         }, 1500);
-    }
-
-    async function createEmployee() {
-        const token = localStorage.getItem(HR_TOKEN_KEY);
-        const payload = {
-            fullName: document.getElementById('newFullName').value.trim(),
-            position: document.getElementById('newPosition').value.trim(),
-            role: document.getElementById('newRole').value,
-            shiftStartTime: document.getElementById('newShiftStart').value + ':00',
-            shiftEndTime: document.getElementById('newShiftEnd').value + ':00'
-        };
-
-        const res = await fetch('/api/hr/users', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-            let errMsg = data.message || 'Xəta baş verdi!';
-            if (data.details) errMsg += '\n' + Object.values(data.details).join('\n');
-            alert(errMsg);
-            return;
-        }
-
-        const alertBox = document.getElementById('createdEmpAlert');
-        alertBox.classList.remove('hidden');
-        alertBox.innerHTML = `✅ <b>${data.fullName}</b> (${data.position}) sistemə əlavə olundu! <br>🔑 İşçiyə veriləcək aktivləşdirmə kodu: <b style="font-size:18px; color:#38bdf8;">${data.employeeCode}</b>`;
-
-        document.getElementById('newFullName').value = '';
-        document.getElementById('newPosition').value = '';
-        loadAllUsers();
     }
 
     async function loadDailyReport() {
@@ -873,7 +774,7 @@
         const tbody = document.getElementById('reportTableBody');
         tbody.innerHTML = '';
 
-        document.getElementById('statTotalPresent').innerText = list.length + ' nəfər';
+        document.getElementById('statTotalPresent').innerText = list.filter(item => !item.absent).length + ' nəfər';
         document.getElementById('statFirstArrive').innerText = '—';
         document.getElementById('statFirstLeave').innerText = '—';
         document.getElementById('statLastLeave').innerText = '—';
@@ -888,12 +789,12 @@
 
         list.forEach(item => {
             const inTime = item.checkInTime ? item.checkInTime.substring(11, 16) : '—';
-            const outTime = item.checkOutTime ? item.checkOutTime.substring(11, 16) : '🏢 Ofisdədir';
+            const outTime = item.checkOutTime ? item.checkOutTime.substring(11, 16) : (item.absent ? '—' : '🏢 Ofisdədir');
 
-            if (item.firstToArrive) {
+            if (!item.absent && item.firstToArrive) {
                 document.getElementById('statFirstArrive').innerText = `${item.fullName} (${inTime})`;
             }
-            if (item.lastToLeave) {
+            if (!item.absent && item.lastToLeave) {
                 document.getElementById('statLastLeave').innerText = `${item.fullName} (${outTime})`;
             }
             if (item.checkOutTime && item.departureStatus !== 'FORGOT_CHECKOUT') {
@@ -905,9 +806,9 @@
             const hrs = Math.floor(item.totalWorkedMinutes / 60);
             const mins = item.totalWorkedMinutes % 60;
 
-            const notes = [item.lateReason ? `Gecikmə: ${item.lateReason}` : '',
-                item.earlyLeaveReason ? `Tez çıxış: ${item.earlyLeaveReason}` : '',
-                item.systemNote || ''].filter(Boolean).join(' | ');
+            const notes = [item.lateReason ? `Gecikmə: ${esc(item.lateReason)}` : '',
+                item.earlyLeaveReason ? `Tez çıxış: ${esc(item.earlyLeaveReason)}` : '',
+                esc(item.systemNote || '')].filter(Boolean).join(' | ');
 
             const placeLine = item.counterpartyName
                 ? `<span class="loc-sub">${esc(item.counterpartyName)}</span>`
@@ -918,13 +819,13 @@
 
             tbody.innerHTML += `
                 <tr>
-                    <td><b>${item.employeeCode}</b></td>
-                    <td><b>${item.fullName}</b> ${item.firstToArrive ? '🥇' : ''} ${item.lastToLeave ? '🌙' : ''}<br><span style="color:#94a3b8; font-size:12px;">${item.position}</span></td>
-                    <td>${locationBadge(item)}${placeLine}${noteLine}</td>
+                    <td><b>${esc(item.employeeCode)}</b></td>
+                    <td><b>${esc(item.fullName)}</b> ${item.firstToArrive ? '🥇' : ''} ${item.lastToLeave ? '🌙' : ''}<br><span style="color:#94a3b8; font-size:12px;">${esc(item.position)}</span></td>
+                    <td>${item.absent ? '—' : locationBadge(item)}${placeLine}${noteLine}</td>
                     <td>${inTime}</td>
-                    <td><span class="badge ${getArrivalBadge(item.arrivalStatus)}">${item.arrivalStatus}</span></td>
+                    <td><span class="badge ${item.absent ? 'bg-red' : getArrivalBadge(item.arrivalStatus)}">${item.absent ? 'Gəlməyib' : esc(item.arrivalStatus)}</span></td>
                     <td>${outTime}</td>
-                    <td><span class="badge ${getDepartureBadge(item.departureStatus)}">${item.departureStatus}</span></td>
+                    <td><span class="badge ${item.absent ? 'bg-red' : getDepartureBadge(item.departureStatus)}">${item.absent ? '—' : esc(item.departureStatus)}</span></td>
                     <td><span style="color:#f87171;">-${item.lateMinutes} dəq</span> / <span style="color:#4ade80;">+${item.overtimeMinutes} dəq</span></td>
                     <td><b>${hrs} saat ${mins} dəq</b></td>
                     <td style="max-width:260px; color:#cbd5e1;">${notes || '—'}</td>
@@ -1091,46 +992,6 @@
         return minutes;
     }
 
-    async function createHrTask() {
-        const token = localStorage.getItem(HR_TOKEN_KEY);
-        const employeeCode = document.getElementById('taskEmpCode').value.trim();
-        const title = document.getElementById('taskTitle').value.trim();
-        const description = document.getElementById('taskDesc').value.trim();
-        const deadlineRaw = document.getElementById('taskDeadline').value;
-        const assignedBy = document.getElementById('taskAssignedBy').value.trim() || 'HR Menecer';
-        const priority = document.getElementById('taskPriority').value;
-        const alertBox = document.getElementById('taskCreateAlert');
-
-        if (!employeeCode || !title || !deadlineRaw) {
-            alert('İşçi kodu, tapşırığın adı və deadline mütləqdir.');
-            return;
-        }
-
-        const res = await fetch('/api/hr/tasks', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
-            body: JSON.stringify({
-                employeeCode,
-                title,
-                description,
-                deadline: deadlineRaw.length === 16 ? deadlineRaw + ':00' : deadlineRaw,
-                assignedBy,
-                priority
-            })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            alert(data.message || 'Tapşırıq yazılmadı.');
-            return;
-        }
-
-        alertBox.classList.remove('hidden');
-        alertBox.innerHTML = `✅ <b>${esc(title)}</b> tapşırığı <b>${esc(employeeCode)}</b> üçün yazıldı. Verən: ${esc(assignedBy)}, prioritet: ${esc(priority)}.`;
-        document.getElementById('taskTitle').value = '';
-        document.getElementById('taskDesc').value = '';
-        loadHrTasks();
-    }
-
     async function loadHrTasks() {
         const token = localStorage.getItem(HR_TOKEN_KEY);
         const res = await fetch('/api/hr/tasks', {
@@ -1173,7 +1034,7 @@
             else grouped[t.employeeCode].completed.push(t);
         });
 
-        Object.values(grouped).forEach(emp => {
+        Object.values(grouped).forEach((emp, index) => {
             emp.pending = sortHrTasks(emp.pending);
             emp.inProgress = sortHrTasks(emp.inProgress);
             emp.completed = sortHrTasks(emp.completed);
@@ -1190,7 +1051,7 @@
             const office = officeMinutes(dailyAttendanceByCode[emp.code], reportDate);
             const focusRaw = office > 0 ? Math.round((activeTaskMinutes(emp.all, reportDate) / office) * 100) : 0;
             const focus = Math.min(100, focusRaw);
-            const detailId = 'emp-act-' + emp.code;
+            const detailId = 'emp-act-' + index;
 
             container.innerHTML += `
                 <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; overflow:hidden;">
@@ -1282,17 +1143,18 @@
 
         users.forEach(u => {
             const statusHtml = u.username
-                ? `<span class="badge bg-green">✅ Aktiv (${u.username})</span>`
+                ? `<span class="badge bg-green">✅ Aktiv (${esc(u.username)})</span>`
                 : `<span class="badge bg-yellow">⏳ Gözləyir (Hələ aktivləşdirməyib)</span>`;
 
             tbody.innerHTML += `
                 <tr>
-                    <td><b style="color:#38bdf8;">${u.employeeCode}</b></td>
-                    <td>${u.fullName}</td>
-                    <td>${u.position}</td>
+                    <td><b style="color:#38bdf8;">${esc(u.employeeCode)}</b></td>
+                    <td>${esc(u.fullName)}</td>
+                    <td>${esc(u.position)}</td>
                     <td>${statusHtml}</td>
                     <td>${u.shiftStartTime.substring(0, 5)} - ${u.shiftEndTime.substring(0, 5)}</td>
-                    <td><span class="badge bg-blue">${u.role}</span></td>
+                    <td><span class="badge bg-blue">${esc(u.role)}</span></td>
+                    <td><span class="badge ${u.active ? 'bg-green' : 'bg-red'}">${u.active ? 'Aktiv' : 'Deaktiv'}</span></td>
                 </tr>
             `;
         });

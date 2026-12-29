@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
@@ -22,8 +23,8 @@ public class OfficeIpService {
     @Value("${office.ip.static-value:127.0.0.1}")
     private String staticIpValue;
 
-    @Value("${office.ip.secret-key:ScanInSecret2026}")
-    private String secretKey;
+    @Value("${office.ip.trusted-proxies:}")
+    private String trustedProxies;
 
     // 1. İşçi QR oxudanda IP-sini yoxlayan əsas metod
     public void validateClientIp(HttpServletRequest request) {
@@ -53,18 +54,21 @@ public class OfficeIpService {
     }
 
     // 2. Dinamik IP rejimində ofis IP-sini yeniləmək üçün metod (HR və ya Script tərəfindən)
-    public String updateDynamicOfficeIp(HttpServletRequest request, String providedSecret, String updatedBy) {
-        if (!secretKey.equals(providedSecret)) {
-            throw new IllegalArgumentException("Yanlış gizli açar (Secret Key)!");
-        }
-
+    public String updateDynamicOfficeIp(HttpServletRequest request, String updatedBy) {
         String newIp = extractClientIp(request);
         if ("0:0:0:0:0:0:0:1".equals(newIp)) {
             newIp = "127.0.0.1";
         }
+        final String resolvedIp = newIp;
 
         OfficeConfig config = officeConfigRepository.findById(1L)
-                .orElse(new OfficeConfig(1L, newIp, LocalDateTime.now(), updatedBy));
+                .orElseGet(() -> OfficeConfig.builder()
+                        .id(1L)
+                        .currentOfficeIp(resolvedIp)
+                        .updatedAt(LocalDateTime.now())
+                        .updatedBy(updatedBy)
+                        .employeeSyncRequested(true)
+                        .build());
 
         config.setCurrentOfficeIp(newIp);
         config.setUpdatedAt(LocalDateTime.now());
@@ -76,10 +80,16 @@ public class OfficeIpService {
 
     // Proxy və ya Cloud (Railway/Nginx) arxasında real IP-ni tapan köməkçi metod
     private String extractClientIp(HttpServletRequest request) {
-        String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader != null && !xfHeader.isEmpty()) {
-            return xfHeader.split(",")[0].trim();
+        String remoteAddress = request.getRemoteAddr();
+        boolean trustedProxy = Arrays.stream(trustedProxies.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .anyMatch(remoteAddress::equals);
+        String xfHeader = trustedProxy ? request.getHeader("X-Forwarded-For") : null;
+        if (xfHeader != null && !xfHeader.isBlank()) {
+            String[] forwardedAddresses = xfHeader.split(",");
+            return forwardedAddresses[forwardedAddresses.length - 1].trim();
         }
-        return request.getRemoteAddr();
+        return remoteAddress;
     }
 }

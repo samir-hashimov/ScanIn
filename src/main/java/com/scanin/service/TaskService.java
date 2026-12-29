@@ -5,7 +5,6 @@ import com.scanin.dao.entity.User;
 import com.scanin.dao.repository.EmployeeTaskRepository;
 import com.scanin.dao.repository.UserRepository;
 import com.scanin.dto.request.CreateAdHocActivityRequest;
-import com.scanin.dto.request.CreateTaskRequest;
 import com.scanin.dto.response.TaskResponse;
 import com.scanin.exception.ResourceNotFoundException;
 import com.scanin.util.TaskKind;
@@ -29,44 +28,10 @@ public class TaskService {
     private final UserRepository userRepository;
 
     @Transactional
-    public TaskResponse createOrSyncTask(CreateTaskRequest request) {
-        User user = userRepository.findByEmployeeCode(request.getEmployeeCode().trim().toUpperCase())
-                .orElseThrow(() -> new ResourceNotFoundException("Bu kodla işçi tapılmadı: " + request.getEmployeeCode()));
-
-        if (request.getExternal1cId() != null && !request.getExternal1cId().isBlank()) {
-            var existing = taskRepository.findByExternal1cId(request.getExternal1cId());
-            if (existing.isPresent()) {
-                EmployeeTask task = existing.get();
-                task.setTitle(request.getTitle());
-                task.setDescription(request.getDescription());
-                task.setDeadline(request.getDeadline());
-                task.setAssignedBy(resolveAssignedBy(request.getAssignedBy()));
-                task.setPriority(normalizePriority(request.getPriority()));
-                return toResponse(taskRepository.save(task));
-            }
-        }
-
-        EmployeeTask task = EmployeeTask.builder()
-                .user(user)
-                .title(request.getTitle().trim())
-                .description(request.getDescription())
-                .deadline(request.getDeadline())
-                .assignedBy(resolveAssignedBy(request.getAssignedBy()))
-                .priority(normalizePriority(request.getPriority()))
-                .external1cId(request.getExternal1cId())
-                .status(TaskStatus.PENDING)
-                .kind(TaskKind.ASSIGNED)
-                .spentMinutes(0)
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        return toResponse(taskRepository.save(task));
-    }
-
-    @Transactional
     public TaskResponse createAdHocActivity(CreateAdHocActivityRequest request, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("İstifadəçi tapılmadı!"));
+        user = lockUser(user);
 
         LocalDateTime now = LocalDateTime.now();
         EmployeeTask parent = null;
@@ -122,6 +87,7 @@ public class TaskService {
     @Transactional
     public TaskResponse startTask(Long taskId, String username) {
         EmployeeTask task = getOwnedTask(taskId, username);
+        lockUser(task.getUser());
         LocalDateTime now = LocalDateTime.now();
 
         if (task.getStatus() == TaskStatus.COMPLETED) {
@@ -151,6 +117,7 @@ public class TaskService {
     @Transactional
     public TaskResponse pauseTask(Long taskId, String username) {
         EmployeeTask task = getOwnedTask(taskId, username);
+        lockUser(task.getUser());
         if (task.getStatus() != TaskStatus.IN_PROGRESS) {
             throw new IllegalStateException("Yalnız icradakı tapşırığa fasilə verilə bilər!");
         }
@@ -161,6 +128,7 @@ public class TaskService {
     @Transactional
     public TaskResponse resumeTask(Long taskId, String username) {
         EmployeeTask task = getOwnedTask(taskId, username);
+        lockUser(task.getUser());
         if (task.getStatus() != TaskStatus.PAUSED) {
             throw new IllegalStateException("Yalnız fasilədəki tapşırığa davam edilə bilər!");
         }
@@ -177,6 +145,7 @@ public class TaskService {
     @Transactional
     public TaskResponse completeTask(Long taskId, String username, String completionComment) {
         EmployeeTask task = getOwnedTask(taskId, username);
+        lockUser(task.getUser());
 
         if (task.getStatus() == TaskStatus.COMPLETED) {
             throw new IllegalStateException("Bu tapşırıq artıq tamamlanıb!");
@@ -260,6 +229,11 @@ public class TaskService {
             throw new IllegalStateException("Bu tapşırıq sizə aid deyil!");
         }
         return task;
+    }
+
+    private User lockUser(User user) {
+        return userRepository.findByIdForUpdate(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("İstifadəçi tapılmadı!"));
     }
 
     private TaskResponse toResponse(EmployeeTask t) {

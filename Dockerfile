@@ -13,7 +13,9 @@ WORKDIR /app
 RUN apk add --no-cache tzdata
 ENV TZ=Asia/Baku
 
-COPY --from=build /app/build/libs/*.jar app.jar
+RUN addgroup -S scanin && adduser -S scanin -G scanin
+COPY --from=build --chown=scanin:scanin /app/build/libs/*.jar app.jar
+USER scanin
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

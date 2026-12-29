@@ -3,6 +3,7 @@ package com.scanin.dao.entity;
 import com.scanin.util.Role;
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
@@ -26,6 +27,16 @@ public class User {
 
     @Column(name = "password")
     private String password;
+
+    @Column(name = "activation_code", unique = true, length = 32)
+    private String activationCode;
+
+    @Column(name = "activation_code_expires_at")
+    private LocalDateTime activationCodeExpiresAt;
+
+    @Column(name = "active", nullable = false)
+    @Builder.Default
+    private boolean active = true;
 
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
