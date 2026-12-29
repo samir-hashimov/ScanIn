@@ -1,0 +1,183 @@
+:root {
+    color-scheme: dark;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+    background-color: #0b1220 !important;
+    background-image: radial-gradient(ellipse at 12% 0%, #1d3553 0, transparent 38%),
+                      radial-gradient(ellipse at 95% 12%, #172542 0, transparent 34%),
+                      linear-gradient(145deg, #0b1220, #101a2b 70%, #111827) !important;
+    color: #e8eef8;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+}
+
+html[data-theme="light"] body {
+    background-color: #f3f6fb !important;
+    background-image: radial-gradient(ellipse at 10% 0%, #dbeafe 0, transparent 34%),
+                      radial-gradient(ellipse at 95% 10%, #e9e7ff 0, transparent 30%),
+                      linear-gradient(145deg, #f7f9fc, #edf2f8 72%, #eef2f7) !important;
+    color: #172033;
+}
+
+body {
+    transition: background-color .22s ease, color .22s ease;
+}
+
+.theme-switch {
+    position: fixed;
+    z-index: 10000;
+    top: 14px;
+    right: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid rgba(148, 163, 184, .28);
+    border-radius: 14px;
+    background: rgba(15, 23, 42, .84);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .18);
+    backdrop-filter: blur(14px);
+}
+
+.theme-switch button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #cbd5e1;
+    font: 600 12px/1 'Segoe UI', system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+.theme-switch button:hover { transform: translateY(-1px); }
+.theme-switch button[aria-pressed="true"] {
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    color: #082f49;
+    box-shadow: 0 3px 12px rgba(14, 165, 233, .24);
+}
+
+html[data-theme="light"] .theme-switch {
+    background: rgba(255, 255, 255, .9);
+    border-color: #d7dfeb;
+}
+
+html[data-theme="light"] .theme-switch button { color: #475569; }
+html[data-theme="light"] .theme-switch button[aria-pressed="true"] { color: #082f49; }
+
+/* More consistent surfaces across sign-in, HR, field, and task panels. */
+.card, .login-card, .panel, .stat-card, .stat-pill, .analytics-card,
+.task-card, .modal-card {
+    border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(2, 8, 23, .14);
+}
+
+#hrDashboard.container { padding-top: 72px; }
+
+input, textarea, select, button {
+    font-family: inherit;
+}
+
+input, textarea, select {
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+input:focus-visible, textarea:focus-visible, select:focus-visible,
+button:focus-visible, a:focus-visible {
+    outline: 3px solid rgba(56, 189, 248, .7);
+    outline-offset: 2px;
+}
+
+button, .btn, .btn-login, .action-btn { transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
+button:hover, .btn:hover, .btn-login:hover, .action-btn:hover { filter: brightness(1.06); }
+
+html[data-theme="light"] .card,
+html[data-theme="light"] .login-card,
+html[data-theme="light"] .tasks-page .container,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .stat-pill,
+html[data-theme="light"] .analytics-card,
+html[data-theme="light"] .task-card,
+html[data-theme="light"] .modal-card {
+    background: rgba(255, 255, 255, .94) !important;
+    border-color: #dce4ef !important;
+    color: #172033;
+    box-shadow: 0 14px 34px rgba(30, 41, 59, .08);
+}
+
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] .task-title,
+html[data-theme="light"] .analytics-value,
+html[data-theme="light"] .stat-card .val {
+    color: #172033 !important;
+}
+
+html[data-theme="light"] .subtitle,
+html[data-theme="light"] .login-subtitle,
+html[data-theme="light"] .analytics-label,
+html[data-theme="light"] .task-meta,
+html[data-theme="light"] .stat-card h4,
+html[data-theme="light"] .header p,
+html[data-theme="light"] .field-label,
+html[data-theme="light"] label {
+    color: #5b687c !important;
+}
+
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select,
+html[data-theme="light"] .modal-input,
+html[data-theme="light"] .tool-select {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #172033 !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder { color: #8793a5; }
+
+html[data-theme="light"] table th {
+    background: #eaf0f7 !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] table td {
+    color: #263449;
+    border-color: #e1e7ef !important;
+}
+
+html[data-theme="light"] table tr:nth-child(even) td { background: #f8fafc; }
+html[data-theme="light"] .task-summary:hover { background: #f1f5f9; }
+html[data-theme="light"] .toolbar,
+html[data-theme="light"] .chip-row,
+html[data-theme="light"] .tabs {
+    background: #e9eef6 !important;
+    border-color: #d8e0eb !important;
+}
+
+html[data-theme="light"] .chip:not(.active),
+html[data-theme="light"] .tab-btn:not(.active) { color: #475569 !important; }
+html[data-theme="light"] .header { border-color: #d9e1eb !important; }
+html[data-theme="light"] .logout-link, html[data-theme="light"] .link { color: #0369a1 !important; }
+html[data-theme="light"] .prio-low { color: #475569 !important; }
+
+@media (max-width: 560px) {
+    .theme-switch { top: 10px; right: 10px; }
+    .theme-switch button { min-height: 34px; padding: 0 9px; font-size: 11px; }
+    body { padding-top: 56px !important; }
+    #hrDashboard.container { padding-top: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
