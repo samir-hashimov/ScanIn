@@ -177,26 +177,3 @@ Hostinq dəyişənlərini xidmətin idarəetmə panelində sazlayın. Hostinq `P
 Mövcud sazlama tətbiqin bir nüsxəsi üçün nəzərdə tutulub. Giriş cəhdlərinin məhdudlaşdırıcısı yaddaşda işləyir, planlaşdırıcıda isə bir neçə server arasında ortaq kilid yoxdur. Bir neçə tətbiq nüsxəsi açmazdan əvvəl bu hissələr ortaq saxlancla və paylanmış kilidlə yenidən qurulmalıdır.
 
 `scripts/backup-postgres.ps1` PostgreSQL ehtiyat nüsxəsi yaradır. Nüsxələri tətbiq serverindən ayrı saxlayın və bərpanı sınaq verilənlər bazasında yoxlayın. HTTPS və ehtiyat nüsxə barədə əlavə təlimat `DEPLOYMENT.md` faylındadır.
-
-## Üstünlüklər və çatışmayan hissələr
-
-### Üstünlüklər
-
-- İşçi və rəhbərlik tapşırıqlarının əsas mənbəyi 1C olaraq müəyyən edilib.
-- JWT, BCrypt, birdəfəlik aktivləşdirmə kodu və 1C API açarı var.
-- Davamiyyət, kənar iş, tapşırıq vaxtı və HR hesabatı bir sistemdə birləşib.
-- Təxminən 50 nəfərlik heyət üçün axtarış, filtrlər və CSV ixracı əlavə edilib.
-- Verilənlər bazası dəyişiklikləri Flyway ilə idarə olunur və ehtiyat nüsxə skripti var.
-
-### Məhdudiyyətlər və növbəti işlər
-
-1. **1C ilə avtomatik sinxronizasiya:** fayl rejimində daimi agent yoxdursa, sistemlər fasiləsiz əlaqədə olmur. 1C tərəfində sinxronizasiya kodu işlədilməlidir.
-2. **Sinxronizasiya tarixçəsi:** son sorğu, uğur/xəta, ötürülən məlumat sayı və xəta təfərrüatı HR üçün vahid ekranda görünmür.
-3. **Ofis IP-si və proksi:** lokal sınaq mümkündür; hostinqdə proksinin faktiki IP sazlaması həmin mühitdə yoxlanmalıdır.
-4. **Gecə bağlanması:** server dayanarsa, avtomatik bağlanmanın vaxtında işləməsinə zəmanət yoxdur.
-5. **Ehtiyat nüsxədən bərpa:** skript var; bərpa əməliyyatını mütəmadi sınaqdan keçirmək lazımdır.
-6. **Dəyişiklik tarixçəsi:** HR/Admin və 1C-nin mühüm əməliyyatları üçün axtarıla bilən audit tarixçəsi faydalı olar.
-7. **Avtomatik yoxlamalar:** bu sənəd yoxlamaların tamlığını təsdiqləmir. İstifadəyə verməzdən əvvəl səlahiyyət, sinxronizasiya, vaxt hesablaması, tarix dəyişməsi və CSV məlumatları yoxlanmalıdır.
-8. **XLSX ixracı:** hazırda yalnız CSV var. Formatlanmış `.xlsx` hesabatı ayrıca əlavə oluna bilər.
-
-Bu qiymətləndirməni tələblər və 1C-dəki iş şəraiti dəyişdikcə yeniləmək lazımdır.
