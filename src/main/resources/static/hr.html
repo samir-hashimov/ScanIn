@@ -432,9 +432,20 @@
             background: linear-gradient(90deg, #22c55e, #38bdf8);
         }
 
-        .prio-high { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
-        .prio-normal { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-        .prio-low { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
+        .prio-high {
+            background: rgba(239, 68, 68, 0.22);
+            color: #fca5a5;
+        }
+
+        .prio-normal {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+        }
+
+        .prio-low {
+            background: rgba(148, 163, 184, 0.22);
+            color: #cbd5e1;
+        }
 
         tr.urgent-row td {
             background: rgba(239, 68, 68, 0.12);
@@ -446,8 +457,10 @@
 <body>
 
 <div class="theme-switch" role="group" aria-label="Görünüş rejimi">
-    <button type="button" data-theme-choice="dark" aria-pressed="true">🌙 Tünd</button>
-    <button type="button" data-theme-choice="light" aria-pressed="false">☀️ Açıq</button>
+    <button type="button" data-theme-choice="dark" aria-label="Tünd rejim" title="Tünd rejim" aria-pressed="true">🌙
+    </button>
+    <button type="button" data-theme-choice="light" aria-label="Açıq rejim" title="Açıq rejim" aria-pressed="false">☀️
+    </button>
 </div>
 
 <!-- YENİ DİZAYNLI HR LOGİN BÖLMƏSİ -->
@@ -481,163 +494,252 @@
 </div>
 
 <!-- ƏSAS HR DASHBOARD -->
-<div id="hrDashboard" class="container hidden">
-    <div class="header">
-        <h1>📊 ScanIn — HR & Admin İdarəetmə Paneli</h1>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="toggleQrModal()">🖨️ Qapı QR Kodunu Göstər</button>
-            <button class="btn btn-amber" onclick="triggerAutoClose()">🕚 Unudanları Bağla (23:59 Test)</button>
-            <button class="btn btn-red" onclick="hrLogout()">Çıxış</button>
+<div id="hrDashboard" class="hr-layout hidden">
+    <aside class="hr-sidebar" aria-label="HR bölmələri">
+        <a class="hr-brand" href="/hr.html" aria-label="ScanIn HR ana səhifəsi">
+            <span class="hr-brand-mark">S</span>
+            <span><strong>ScanIn</strong><small>HR idarəetmə</small></span>
+        </a>
+        <div class="hr-sidebar-label">İDARƏETMƏ</div>
+        <nav class="hr-nav" aria-label="Panel bölmələri">
+            <button class="hr-nav-button active" type="button" data-hr-section="attendance"
+                    onclick="selectHrSection('attendance')">
+                <span class="hr-nav-icon">◷</span><span class="hr-nav-copy"><strong>Giriş-çıxış</strong><small>Gündəlik iş saatları</small></span>
+            </button>
+            <button class="hr-nav-button" type="button" data-hr-section="tasks" onclick="selectHrSection('tasks')">
+                <span class="hr-nav-icon">✓</span><span class="hr-nav-copy"><strong>Tapşırıqlar</strong><small>İcra və son tarixlər</small></span>
+            </button>
+            <button class="hr-nav-button" type="button" data-hr-section="employees"
+                    onclick="selectHrSection('employees')">
+                <span class="hr-nav-icon">♙</span><span class="hr-nav-copy"><strong>İşçilər</strong><small>1C-dən gələn siyahı</small></span>
+            </button>
+            <button class="hr-nav-button" type="button" data-hr-section="overview"
+                    onclick="selectHrSection('overview')">
+                <span class="hr-nav-icon">▦</span><span class="hr-nav-copy"><strong>İcmal</strong><small>Günün göstəriciləri</small></span>
+            </button>
+        </nav>
+        <div class="hr-sidebar-footer">
+            <span class="hr-status-dot"></span>
+            <span><strong>ScanIn aktivdir</strong><small>HR paneli</small></span>
         </div>
-    </div>
+    </aside>
 
-    <!-- Qapı QR Kod Modal Qutusu -->
-    <div id="qrModal" class="panel hidden" style="text-align:center;">
-        <h3>🚪 Qapıya Yapışdırılacaq QR Kod</h3>
-        <p style="color:#94a3b8; font-size:14px; margin-bottom:15px;">İşçilər telefon kamerası ilə bu kodu oxutduqda
-            birbaşa giriş/çıxış səhifəsi açılır:</p>
-        <img id="qrImage" src="" alt="QR Code"
-             style="border: 8px solid #fff; border-radius: 12px; width: 220px; height: 220px;">
-        <p id="qrUrlText" style="margin-top:10px; color:#38bdf8; font-weight:bold;"></p>
-    </div>
-
-    <!-- Günün Statistik Kartları -->
-    <div class="grid-cards">
-        <div class="stat-card">
-            <h4>🥇 Ofisə İlk Gələn</h4>
-            <div class="val" id="statFirstArrive">—</div>
-        </div>
-        <div class="stat-card">
-            <h4>🚪 Ofisdən İlk Çıxan</h4>
-            <div class="val" id="statFirstLeave">—</div>
-        </div>
-        <div class="stat-card">
-            <h4>🌙 Ofisi Son Tərk Edən (Qəhrəman)</h4>
-            <div class="val" id="statLastLeave">—</div>
-        </div>
-        <div class="stat-card">
-            <h4>👥 Bu Gün İşə Gələnlər</h4>
-            <div class="val" id="statTotalPresent">0 nəfər</div>
-        </div>
-    </div>
-
-    <!-- 2. Günlük Giriş-Çıxış Hesabatı Cədvəli -->
-    <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <h3>📅 Günlük Giriş-Çıxış və İş Saatları Jurnalı</h3>
-            <div style="display:flex; gap:10px; align-items:center;">
-                <input type="date" id="reportDate"
-                       style="width:160px; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #475569;"
-                       onchange="loadDailyReport()">
-                <button class="btn btn-blue" onclick="loadDailyReport()">🔄 Yenilə</button>
+    <main class="hr-main">
+        <div class="header">
+            <h1>📊 ScanIn — HR & Admin İdarəetmə Paneli</h1>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-green" onclick="toggleQrModal()">🖨️ Qapı QR Kodunu Göstər</button>
+                <button class="btn btn-amber" onclick="triggerAutoClose()">🕚 Unudanları Bağla (23:59 Test)</button>
+                <button class="btn btn-red" onclick="hrLogout()">Çıxış</button>
             </div>
         </div>
 
-        <div style="overflow-x:auto;">
-            <table>
-                <thead>
-                <tr>
-                    <th>Kod</th>
-                    <th>Ad Soyad & Vəzifə</th>
-                    <th>Məkan</th>
-                    <th>Giriş Saatı</th>
-                    <th>Giriş Statusu</th>
-                    <th>Çıxış Saatı</th>
-                    <th>Çıxış Statusu</th>
-                    <th>Gecikmə / Əlavə İş</th>
-                    <th>Ümumi İşlədiyi</th>
-                    <th>Qeyd / Səbəb & Kontragent</th>
-                </tr>
-                </thead>
-                <tbody id="reportTableBody">
-                <tr>
-                    <td colspan="10" style="text-align:center; color:#94a3b8;">Məlumat yüklənir...</td>
-                </tr>
-                </tbody>
-            </table>
+        <!-- Qapı QR Kod Modal Qutusu -->
+        <div id="qrModal" class="panel hidden" style="text-align:center;">
+            <h3>🚪 Qapıya Yapışdırılacaq QR Kod</h3>
+            <p style="color:#94a3b8; font-size:14px; margin-bottom:15px;">İşçilər telefon kamerası ilə bu kodu oxutduqda
+                birbaşa giriş/çıxış səhifəsi açılır:</p>
+            <img id="qrImage" src="" alt="QR Code"
+                 style="border: 8px solid #fff; border-radius: 12px; width: 220px; height: 220px;">
+            <p id="qrUrlText" style="margin-top:10px; color:#38bdf8; font-weight:bold;"></p>
         </div>
-    </div>
 
-    <!-- 3. İŞÇİLƏRİN FƏALİYYƏT VƏ TAPŞIRIQ MONİTORİNQİ (1C) -->
-    <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-            <h3>🎯 İşçilərin Fəaliyyət və Tapşırıq Monitorinqi (Deadline Sıralı)</h3>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-green" onclick="toggleTaskQrModal()">🖥️ Masaüstü Tapşırıq QR Kodu</button>
-                <button class="btn btn-blue" onclick="loadHrTasks()">🔄 Tapşırıqları Yenilə</button>
+        <!-- Günün Statistik Kartları -->
+        <section class="hr-section" data-hr-content="overview" aria-label="Günün icmalı">
+            <div class="grid-cards">
+                <div class="stat-card">
+                    <h4>🥇 Ofisə İlk Gələn</h4>
+                    <div class="val" id="statFirstArrive">—</div>
+                </div>
+                <div class="stat-card">
+                    <h4>🚪 Ofisdən İlk Çıxan</h4>
+                    <div class="val" id="statFirstLeave">—</div>
+                </div>
+                <div class="stat-card">
+                    <h4>🌙 Ofisi Son Tərk Edən (Qəhrəman)</h4>
+                    <div class="val" id="statLastLeave">—</div>
+                </div>
+                <div class="stat-card">
+                    <h4>👥 Bu Gün İşə Gələnlər</h4>
+                    <div class="val" id="statTotalPresent">0 nəfər</div>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Masaüstü QR Kod Qutusu -->
-        <div id="taskQrModal" class="hidden"
-             style="text-align:center; padding:16px; background:#0f172a; border-radius:12px; margin-bottom:18px; border:1px solid #334155;">
-            <h4 style="color:#38bdf8; margin-bottom:8px;">🖥️ İşçinin Masasına Qoyulacaq Tapşırıq QR Kodu</h4>
-            <p style="color:#94a3b8; font-size:13px; margin-bottom:12px;">İşçi masasında bu QR-ı oxutduqda birbaşa öz
-                tapşırıqlar paneli (<b>/tasks.html</b>) açılır:</p>
-            <img id="taskQrImage" src="" alt="Task QR"
-                 style="border:6px solid #fff; border-radius:10px; width:180px; height:180px;">
-            <p id="taskQrUrlText" style="margin-top:8px; color:#38bdf8; font-weight:bold; font-size:13px;"></p>
-        </div>
+        <!-- 2. Günlük Giriş-Çıxış Hesabatı Cədvəli -->
+        <section class="hr-section active" data-hr-content="attendance" aria-label="Giriş-çıxış saatları">
+            <div class="panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <h3>📅 Günlük Giriş-Çıxış və İş Saatları Jurnalı</h3>
+                    <div class="report-actions">
+                        <input type="date" id="reportDate"
+                               style="width:160px; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #475569;"
+                               onchange="loadDailyReport()">
+                        <button class="btn btn-blue" onclick="loadDailyReport()">🔄 Yenilə</button>
+                    </div>
+                </div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <select id="hrTaskFilter" class="tool-select" onchange="renderHrActivity()">
-                <option value="all">Hamısı</option>
-                <option value="open">Yalnız edilməmişlər</option>
-                <option value="high">Yüksək prioritet</option>
-            </select>
-            <select id="hrTaskSort" class="tool-select" onchange="renderHrActivity()">
-                <option value="priorityDeadline">Prioritet + Deadline</option>
-                <option value="deadline">Yalnız Deadline</option>
-                <option value="priority">Yalnız Prioritet</option>
-            </select>
-        </div>
+                <div class="report-export-tools">
+                    <div class="report-date-range">
+                        <label for="exportFromDate">Başlanğıc tarixi</label>
+                        <input type="date" id="exportFromDate">
+                        <label for="exportToDate">Son tarix</label>
+                        <input type="date" id="exportToDate">
+                    </div>
+                    <button class="btn btn-blue" type="button" onclick="exportAttendanceCsv()">⬇ Davamiyyəti CSV kimi endir</button>
+                    <span id="exportStatus" class="export-status" aria-live="polite"></span>
+                </div>
 
-        <p style="font-size:13px; color:#94a3b8; margin-bottom:12px;">💡 <b>İpucu:</b> Hər işçinin tapşırıq detallarını
-            (Bitirdikləri, Hazırda işlədikləri və Gözləyənlər) görmək üçün aşağıda işçinin kartının üzərinə klikləyin:
-        </p>
-
-        <!-- İşçilərin Fəaliyyət Kartları Siyahısı -->
-        <div id="employeeActivityList" style="display:flex; flex-direction:column; gap:12px;"></div>
-    </div>
-
-    <!-- 4. Bütün İşçilərin Siyahısı -->
-    <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-            <h3 style="margin-bottom:0;">👥 Qeydiyyatda Olan Bütün İşçilər (EMP Kodları)</h3>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-green" onclick="syncEmployeesFrom1C()">🔄 1C-dən Bütün İşçiləri Çək</button>
-                <button class="btn btn-blue" onclick="loadAllUsers()">↻ Siyahını Yenilə</button>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Kod</th>
+                            <th>Ad Soyad & Vəzifə</th>
+                            <th>Məkan</th>
+                            <th>Giriş Saatı</th>
+                            <th>Giriş Statusu</th>
+                            <th>Çıxış Saatı</th>
+                            <th>Çıxış Statusu</th>
+                            <th>Gecikmə / Əlavə İş</th>
+                            <th>Ümumi İşlədiyi</th>
+                            <th>Qeyd / Səbəb & Kontragent</th>
+                        </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                        <tr>
+                            <td colspan="10" style="text-align:center; color:#94a3b8;">Məlumat yüklənir...</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
-        <div id="syncEmpAlert" class="hidden"
-             style="margin-bottom:12px; padding:10px 14px; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; border-radius:8px; color:#bae6fd; font-size:13.5px;"></div>
+        </section>
 
-        <div style="overflow-x:auto;">
-            <table>
-                <thead>
-                <tr>
-                    <th>İşçi Kodu</th>
-                    <th>Ad və Soyad</th>
-                    <th>Vəzifə</th>
-                    <th>Username (Aktivlik)</th>
-                    <th>İş Qrafiki</th>
-                    <th>Rol</th>
-                    <th>Şirkətdə</th>
-                </tr>
-                </thead>
-                <tbody id="usersTableBody"></tbody>
-            </table>
-        </div>
-    </div>
+        <!-- 3. İŞÇİLƏRİN FƏALİYYƏT VƏ TAPŞIRIQ MONİTORİNQİ (1C) -->
+        <section class="hr-section" data-hr-content="tasks" aria-label="Tapşırıqlar">
+            <div class="panel activity-monitor-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+                    <h3>🎯 İşçilərin Fəaliyyət və Tapşırıq Monitorinqi (Deadline Sıralı)</h3>
+                    <div class="activity-monitor-actions" style="display:flex; gap:8px;">
+                        <button class="btn btn-green" onclick="toggleTaskQrModal()">🖥️ Masaüstü Tapşırıq QR Kodu
+                        </button>
+                        <button class="btn btn-blue" onclick="loadHrTasks()">🔄 Tapşırıqları Yenilə</button>
+                    </div>
+                </div>
+
+                <!-- Masaüstü QR Kod Qutusu -->
+                <div id="taskQrModal" class="hidden"
+                     style="text-align:center; padding:16px; background:#0f172a; border-radius:12px; margin-bottom:18px; border:1px solid #334155;">
+                    <h4 style="color:#38bdf8; margin-bottom:8px;">🖥️ İşçinin Masasına Qoyulacaq Tapşırıq QR Kodu</h4>
+                    <p style="color:#94a3b8; font-size:13px; margin-bottom:12px;">İşçi masasında bu QR-ı oxutduqda
+                        birbaşa öz
+                        tapşırıqlar paneli (<b>/tasks.html</b>) açılır:</p>
+                    <img id="taskQrImage" src="" alt="Task QR"
+                         style="border:6px solid #fff; border-radius:10px; width:180px; height:180px;">
+                    <p id="taskQrUrlText" style="margin-top:8px; color:#38bdf8; font-weight:bold; font-size:13px;"></p>
+                </div>
+
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                    <select id="hrTaskFilter" class="tool-select" onchange="renderHrActivity()">
+                        <option value="all">Hamısı</option>
+                        <option value="open">Yalnız edilməmişlər</option>
+                        <option value="high">Yüksək prioritet</option>
+                    </select>
+                    <select id="hrTaskSort" class="tool-select" onchange="renderHrActivity()">
+                        <option value="priorityDeadline">Prioritet + Deadline</option>
+                        <option value="deadline">Yalnız Deadline</option>
+                        <option value="priority">Yalnız Prioritet</option>
+                    </select>
+                </div>
+
+                <p style="font-size:13px; color:#94a3b8; margin-bottom:12px;">💡 <b>İpucu:</b> Hər işçinin tapşırıq
+                    detallarını
+                    (Bitirdikləri, Hazırda işlədikləri və Gözləyənlər) görmək üçün aşağıda işçinin kartının üzərinə
+                    klikləyin:
+                </p>
+
+                <!-- İşçilərin Fəaliyyət Kartları Siyahısı -->
+                <div id="employeeActivityList" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </div>
+        </section>
+
+        <!-- 4. Bütün İşçilərin Siyahısı -->
+        <section class="hr-section" data-hr-content="employees" aria-label="İşçilər">
+            <div class="panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                    <h3 style="margin-bottom:0;">👥 Qeydiyyatda Olan Bütün İşçilər (EMP Kodları)</h3>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-green" onclick="syncEmployeesFrom1C()">🔄 1C-dən Bütün İşçiləri Çək
+                        </button>
+                        <button class="btn btn-blue" onclick="loadAllUsers()">↻ Siyahını Yenilə</button>
+                    </div>
+                </div>
+                <div id="syncEmpAlert" class="hidden"
+                     style="margin-bottom:12px; padding:10px 14px; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; border-radius:8px; color:#bae6fd; font-size:13.5px;"></div>
+
+                <div class="hr-user-tools">
+                    <label class="hr-search-label" for="userSearch">İşçi axtar
+                        <input type="search" id="userSearch" placeholder="Ad, kod, vəzifə və ya istifadəçi adı"
+                               oninput="renderUsers()" autocomplete="off">
+                    </label>
+                    <label for="userActiveFilter">Hesab vəziyyəti
+                        <select id="userActiveFilter" onchange="renderUsers()">
+                            <option value="all">Hamısı</option>
+                            <option value="active">Aktiv</option>
+                            <option value="inactive">Deaktiv</option>
+                        </select>
+                    </label>
+                    <label for="userActivationFilter">Hesab girişi
+                        <select id="userActivationFilter" onchange="renderUsers()">
+                            <option value="all">Hamısı</option>
+                            <option value="activated">Aktivləşdirilib</option>
+                            <option value="pending">Gözləyir</option>
+                        </select>
+                    </label>
+                    <label for="userRoleFilter">Rol
+                        <select id="userRoleFilter" onchange="renderUsers()">
+                            <option value="all">Bütün rollar</option>
+                            <option value="EMPLOYEE">İşçi</option>
+                            <option value="HR">HR</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                    </label>
+                    <span id="userResultCount" class="user-result-count" aria-live="polite"></span>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>İşçi Kodu</th>
+                            <th>Ad və Soyad</th>
+                            <th>Vəzifə</th>
+                            <th>Username (Aktivlik)</th>
+                            <th>İş Qrafiki</th>
+                            <th>Rol</th>
+                            <th>Şirkətdə</th>
+                        </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
 </div>
 
 <script>
     const HR_TOKEN_KEY = 'scanin_hr_token';
     let cachedHrTasks = [];
     let dailyAttendanceByCode = {};
+    let cachedUsers = [];
 
     window.onload = () => {
         document.getElementById('reportDate').valueAsDate = new Date();
+        const today = localYmd();
+        document.getElementById('exportToDate').value = today;
+        document.getElementById('exportFromDate').value = today.substring(0, 8) + '01';
         const token = localStorage.getItem(HR_TOKEN_KEY);
         if (token) {
             showDashboard();
@@ -717,6 +819,7 @@
     function showDashboard() {
         document.getElementById('hrLoginBox').classList.add('hidden');
         document.getElementById('hrDashboard').classList.remove('hidden');
+        selectHrSection('attendance', false);
 
         const scanUrl = window.location.origin + '/index.html';
         document.getElementById('qrUrlText').innerText = scanUrl;
@@ -725,6 +828,22 @@
         loadDailyReport();
         loadAllUsers();
         loadHrTasks();
+    }
+
+    function selectHrSection(section, refresh = true) {
+        document.querySelectorAll('[data-hr-content]').forEach((panel) => {
+            panel.classList.toggle('active', panel.dataset.hrContent === section);
+        });
+        document.querySelectorAll('[data-hr-section]').forEach((button) => {
+            const selected = button.dataset.hrSection === section;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-current', selected ? 'page' : 'false');
+        });
+        if (!refresh) return;
+        if (section === 'attendance') loadDailyReport();
+        if (section === 'tasks') loadHrTasks();
+        if (section === 'employees') loadAllUsers();
+        if (section === 'overview') loadDailyReport();
     }
 
     function toggleQrModal() {
@@ -844,6 +963,75 @@
             document.getElementById('statFirstLeave').innerText = `${earliestCheckout.fullName} (${earliestCheckout.checkOutTime.substring(11, 16)})`;
         }
         if (cachedHrTasks.length) renderHrActivity();
+    }
+
+    async function exportAttendanceCsv() {
+        const from = document.getElementById('exportFromDate').value;
+        const to = document.getElementById('exportToDate').value;
+        const status = document.getElementById('exportStatus');
+        if (!from || !to) {
+            status.textContent = 'Başlanğıc və son tarix seçin.';
+            return;
+        }
+        if (to < from) {
+            status.textContent = 'Son tarix başlanğıc tarixindən əvvəl ola bilməz.';
+            return;
+        }
+
+        status.textContent = 'Hesabat hazırlanır…';
+        try {
+            const token = localStorage.getItem(HR_TOKEN_KEY);
+            const response = await fetch(`/api/hr/reports/range?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = data.message || 'Hesabatı hazırlamaq mümkün olmadı.';
+                return;
+            }
+
+            const columns = [
+                ['Tarix', 'workDate'], ['İşçi kodu', 'employeeCode'], ['Ad və soyad', 'fullName'],
+                ['Vəzifə', 'position'], ['Giriş vaxtı', 'checkInTime'], ['Giriş vəziyyəti', 'arrivalStatus'],
+                ['Çıxış vaxtı', 'checkOutTime'], ['Çıxış vəziyyəti', 'departureStatus'],
+                ['Gecikmə (dəqiqə)', 'lateMinutes'], ['Əlavə iş (dəqiqə)', 'overtimeMinutes'],
+                ['Ümumi iş (dəqiqə)', 'totalWorkedMinutes'], ['Gəlməyib', 'absent'],
+                ['Məkan', 'location'], ['Qarşı tərəf', 'counterpartyName'],
+                ['Enlik', 'latitude'], ['Uzunluq', 'longitude'], ['Qeyd', 'notes']
+            ];
+            const quote = value => {
+                let text = String(value ?? '');
+                if (/^[\s]*[=+@\-\t\r]/.test(text)) text = "'" + text;
+                return '"' + text.replace(/"/g, '""') + '"';
+            };
+            const timeText = value => value ? String(value).replace('T', ' ').substring(0, 16) : '';
+            const rows = data.map(item => {
+                const notes = [item.lateReason, item.earlyLeaveReason, item.systemNote, item.locationNote]
+                    .filter(Boolean).join(' | ');
+                const values = {
+                    ...item,
+                    checkInTime: timeText(item.checkInTime),
+                    checkOutTime: timeText(item.checkOutTime),
+                    absent: item.absent ? 'Bəli' : 'Xeyr',
+                    location: item.absent ? '' : ((item.external || item.fieldVisit) ? 'Kənardan / səfərdən' : 'Ofis'),
+                    notes
+                };
+                return columns.map(([, key]) => quote(values[key])).join(';');
+            });
+            const csv = '\uFEFF' + [columns.map(([label]) => quote(label)).join(';'), ...rows].join('\r\n');
+            const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `scanin-davamiyyet-${from}-${to}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            status.textContent = `${data.length} sətir endirildi.`;
+        } catch (error) {
+            status.textContent = 'Serverlə əlaqə xətası. Yenidən cəhd edin.';
+        }
     }
 
     function locationBadge(item) {
@@ -1061,13 +1249,13 @@
             const detailId = 'emp-act-' + index;
 
             container.innerHTML += `
-                <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; overflow:hidden;">
+                <div class="employee-activity-card" style="background:#0f172a; border:1px solid #334155; border-radius:12px; overflow:hidden;">
                     <div onclick="document.getElementById('${detailId}').classList.toggle('hidden')"
                          style="padding:14px 18px; cursor:pointer; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                         <div>
                             <div>
-                                <b style="color:#38bdf8; font-size:15px;">${esc(emp.code)}</b> — <b style="font-size:15px;">${esc(emp.name)}</b>
-                                <span style="color:#94a3b8; font-size:13px;">(${esc(emp.pos)})</span>
+                                <b style="color:#38bdf8; font-size:15px;">${esc(emp.code)}</b> — <b class="employee-activity-name" style="font-size:15px;">${esc(emp.name)}</b>
+                                <span class="employee-activity-position" style="color:#94a3b8; font-size:13px;">(${esc(emp.pos)})</span>
                             </div>
                             <div class="emp-metrics">
                                 <span>🕒 Aktiv iş: ${formatHm(activeMin)}</span>
@@ -1083,7 +1271,7 @@
                         </div>
                     </div>
 
-                    <div id="${detailId}" class="hidden" style="padding:14px 18px; border-top:1px solid #1e293b; background:rgba(30,41,59,0.5);">
+                    <div id="${detailId}" class="employee-activity-details hidden" style="padding:14px 18px; border-top:1px solid #1e293b; background:rgba(30,41,59,0.5);">
                         ${filteredEmpty ? '<div style="color:#94a3b8; font-size:13px;">Bu filtrə uyğun tapşırıq yoxdur.</div>' : ''}
                         ${renderHrTaskTable('🔥 Hazırda İşlədiyi Tapşırıqlar', emp.inProgress)}
                         ${renderHrTaskTable('⏳ Gözləmədə Olan Tapşırıqlar', emp.pending)}
@@ -1144,11 +1332,39 @@
         const res = await fetch('/api/hr/users', {
             headers: {'Authorization': 'Bearer ' + token}
         });
-        const users = await res.json();
+        if (!res.ok) return;
+        cachedUsers = await res.json();
+        renderUsers();
+    }
+
+    function renderUsers() {
+        const users = cachedUsers || [];
+        const query = (document.getElementById('userSearch')?.value || '').trim().toLocaleLowerCase('az');
+        const activeFilter = document.getElementById('userActiveFilter')?.value || 'all';
+        const activationFilter = document.getElementById('userActivationFilter')?.value || 'all';
+        const roleFilter = document.getElementById('userRoleFilter')?.value || 'all';
+        const filteredUsers = users.filter(user => {
+            const searchable = [user.employeeCode, user.fullName, user.position, user.username, user.role]
+                .filter(Boolean).join(' ').toLocaleLowerCase('az');
+            if (query && !searchable.includes(query)) return false;
+            if (activeFilter === 'active' && !user.active) return false;
+            if (activeFilter === 'inactive' && user.active) return false;
+            if (activationFilter === 'activated' && !user.username) return false;
+            if (activationFilter === 'pending' && user.username) return false;
+            if (roleFilter !== 'all' && user.role !== roleFilter) return false;
+            return true;
+        });
+
         const tbody = document.getElementById('usersTableBody');
         tbody.innerHTML = '';
 
-        users.forEach(u => {
+        document.getElementById('userResultCount').textContent = `${filteredUsers.length} / ${users.length} işçi`;
+        if (filteredUsers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-table-result">Axtarışa uyğun işçi tapılmadı.</td></tr>';
+            return;
+        }
+
+        filteredUsers.forEach(u => {
             const statusHtml = u.username
                 ? `<span class="badge bg-green">✅ Aktiv (${esc(u.username)})</span>`
                 : `<span class="badge bg-yellow">⏳ Gözləyir (Hələ aktivləşdirməyib)</span>`;

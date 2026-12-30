@@ -24,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -80,6 +81,19 @@ public class HrAdminController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 
         return ResponseEntity.ok(attendanceService.getDailyReport(date));
+    }
+
+    @GetMapping("/reports/range")
+    public ResponseEntity<?> getReportForDateRange(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        if (to.isBefore(from)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Son tarix başlanğıc tarixindən əvvəl ola bilməz."));
+        }
+        if (ChronoUnit.DAYS.between(from, to) > 365) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Bir ixracda ən çox 366 günlük məlumat seçilə bilər."));
+        }
+        return ResponseEntity.ok(attendanceService.getReportForDateRange(from, to));
     }
 
     @Operation(

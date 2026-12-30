@@ -24,6 +24,10 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     List<Attendance> findAllByWorkDateOrderByCheckInTimeAsc(LocalDate workDate);
 
+    List<Attendance> findAllByWorkDateBetweenOrderByWorkDateAscCheckInTimeAsc(
+            LocalDate startDate, LocalDate endDate
+    );
+
     long countByUserAndWorkDateBetweenAndArrivalStatus(
             User user, LocalDate startDate, LocalDate endDate, ArrivalStatus arrivalStatus
     );

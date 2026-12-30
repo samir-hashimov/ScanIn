@@ -271,6 +271,42 @@ public class AttendanceService {
         return report;
     }
 
+    @Transactional(readOnly = true)
+    public List<AttendanceReportResponse> getReportForDateRange(LocalDate startDate, LocalDate endDate) {
+        List<AttendanceReportResponse> recorded = attendanceMapper.toReportResponseList(
+                attendanceRepository.findAllByWorkDateBetweenOrderByWorkDateAscCheckInTimeAsc(startDate, endDate)
+        );
+        java.util.Map<LocalDate, List<AttendanceReportResponse>> reportsByDate = recorded.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        AttendanceReportResponse::getWorkDate,
+                        java.util.LinkedHashMap::new,
+                        java.util.stream.Collectors.toList()
+                ));
+        List<User> activeEmployees = userRepository.findAllByRoleAndActiveTrue(Role.EMPLOYEE);
+        List<AttendanceReportResponse> result = new java.util.ArrayList<>(recorded);
+
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            LocalDate reportDate = date;
+            List<AttendanceReportResponse> daily = reportsByDate.getOrDefault(date, List.of());
+            java.util.Set<String> presentCodes = daily.stream()
+                    .map(AttendanceReportResponse::getEmployeeCode)
+                    .collect(java.util.stream.Collectors.toSet());
+            activeEmployees.stream()
+                    .filter(employee -> !presentCodes.contains(employee.getEmployeeCode()))
+                    .map(employee -> AttendanceReportResponse.builder()
+                            .employeeCode(employee.getEmployeeCode())
+                            .fullName(employee.getFullName())
+                            .position(employee.getPosition())
+                            .workDate(reportDate)
+                            .absent(true)
+                            .build())
+                    .forEach(result::add);
+        }
+        result.sort(java.util.Comparator.comparing(AttendanceReportResponse::getWorkDate)
+                .thenComparing(AttendanceReportResponse::getEmployeeCode));
+        return result;
+    }
+
     // Köməkçi Validasiya Metodu: Səbəb yazılıbsa, boşluqdan və ya 1-2 hərfdən ibarət ola bilməz!
     private void validateReasonText(String reason, String errorMessage) {
         if (reason == null || reason.trim().length() < 5) {
