@@ -1,4 +1,4 @@
-package com.scanin.service;
+package com.scanin.exception;
 
 public class TooManyAuthAttemptsException extends RuntimeException {
     public TooManyAuthAttemptsException() {

@@ -1,5 +1,6 @@
 package com.scanin.service;
 
+import com.scanin.exception.TooManyAuthAttemptsException;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;

@@ -571,8 +571,10 @@
 <body class="tasks-page">
 
 <div class="theme-switch" role="group" aria-label="Görünüş rejimi">
-    <button type="button" data-theme-choice="dark" aria-pressed="true">🌙 Tünd</button>
-    <button type="button" data-theme-choice="light" aria-pressed="false">☀️ Açıq</button>
+    <button type="button" data-theme-choice="dark" aria-label="Tünd rejim" title="Tünd rejim" aria-pressed="true">🌙
+    </button>
+    <button type="button" data-theme-choice="light" aria-label="Açıq rejim" title="Açıq rejim" aria-pressed="false">☀️
+    </button>
 </div>
 
 <div class="container">
@@ -619,13 +621,21 @@
     <div class="toolbar">
         <div class="chip-row" id="filterRow">
             <button type="button" class="chip active" data-filter="all" onclick="setTaskFilter('all')">Hamısı</button>
-            <button type="button" class="chip" data-filter="open" onclick="setTaskFilter('open')">Yalnız Edilməmişlər</button>
-            <button type="button" class="chip" data-filter="high" onclick="setTaskFilter('high')">Yüksək Prioritetli</button>
+            <button type="button" class="chip" data-filter="open" onclick="setTaskFilter('open')">Yalnız Edilməmişlər
+            </button>
+            <button type="button" class="chip" data-filter="high" onclick="setTaskFilter('high')">Yüksək Prioritetli
+            </button>
         </div>
         <div class="chip-row" id="sortRow">
-            <button type="button" class="chip active" data-sort="priorityDeadline" onclick="setTaskSort('priorityDeadline')">Prioritet + Deadline (Default)</button>
-            <button type="button" class="chip" data-sort="deadline" onclick="setTaskSort('deadline')">Yalnız Deadline-a görə</button>
-            <button type="button" class="chip" data-sort="priority" onclick="setTaskSort('priority')">Yalnız Prioritetə görə</button>
+            <button type="button" class="chip active" data-sort="priorityDeadline"
+                    onclick="setTaskSort('priorityDeadline')">Prioritet + Deadline (Default)
+            </button>
+            <button type="button" class="chip" data-sort="deadline" onclick="setTaskSort('deadline')">Yalnız Deadline-a
+                görə
+            </button>
+            <button type="button" class="chip" data-sort="priority" onclick="setTaskSort('priority')">Yalnız Prioritetə
+                görə
+            </button>
         </div>
     </div>
 
@@ -656,7 +666,8 @@
     <div class="modal-card" style="text-align:left;">
         <span class="modal-emoji" style="display:block; text-align:center;">⏸️</span>
         <h3 style="text-align:center;">Fasilə verildi</h3>
-        <p id="pauseModalHint" style="text-align:center;">Əsas tapşırığın vaxtı dayandı. İndi başqa fəaliyyət yaza və ya sonra davam edə bilərsən.</p>
+        <p id="pauseModalHint" style="text-align:center;">Əsas tapşırığın vaxtı dayandı. İndi başqa fəaliyyət yaza və ya
+            sonra davam edə bilərsən.</p>
         <label class="field-label" for="adhocTitle">Fəaliyyətin adı</label>
         <input class="modal-input" id="adhocTitle" maxlength="300"
                placeholder="Fəaliyyəti daxil edin">
@@ -669,8 +680,10 @@
         </div>
         <div class="modal-actions" style="flex-direction:column;">
             <button class="btn-confirm" type="button" onclick="startAdHocFromPause()">▶️ Fəaliyyətə başla</button>
-            <button class="btn-confirm" type="button" style="background:linear-gradient(135deg,#38bdf8,#0284c7); color:#082f49;"
-                    onclick="resumeFromPauseModal()">▶️ Əsas tapşırığa davam et</button>
+            <button class="btn-confirm" type="button"
+                    style="background:linear-gradient(135deg,#38bdf8,#0284c7); color:#082f49;"
+                    onclick="resumeFromPauseModal()">▶️ Əsas tapşırığa davam et
+            </button>
             <button class="btn-cancel" type="button" onclick="closePauseModal()">Bağla (fasilə qalsın)</button>
         </div>
     </div>

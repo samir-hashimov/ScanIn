@@ -54,9 +54,6 @@ dependencies {
 
     // Çox vacib: MapStruct və Lombok bir-birini tanısın deyə binding:
     annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
-//            .env
-    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
-
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 }

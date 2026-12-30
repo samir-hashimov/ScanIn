@@ -177,8 +177,10 @@
 <body>
 
 <div class="theme-switch" role="group" aria-label="Görünüş rejimi">
-    <button type="button" data-theme-choice="dark" aria-pressed="true">🌙 Tünd</button>
-    <button type="button" data-theme-choice="light" aria-pressed="false">☀️ Açıq</button>
+    <button type="button" data-theme-choice="dark" aria-label="Tünd rejim" title="Tünd rejim" aria-pressed="true">🌙
+    </button>
+    <button type="button" data-theme-choice="light" aria-label="Açıq rejim" title="Açıq rejim" aria-pressed="false">☀️
+    </button>
 </div>
 
 <div class="card">
@@ -204,7 +206,8 @@
 
     <!-- Əsas kənardan giriş formu -->
     <div id="fieldForm" class="hidden">
-        <p class="gps-hint">Giriş və ya çıxış zamanı brauzer cari GPS koordinatını istəyəcək. İcazə verməsəniz belə əməliyyat bloklanmır — kənardan giriş kimi yazılır.</p>
+        <p class="gps-hint">Giriş və ya çıxış zamanı brauzer cari GPS koordinatını istəyəcək. İcazə verməsəniz belə
+            əməliyyat bloklanmır — kənardan giriş kimi yazılır.</p>
         <div class="form-group">
             <label>🏢 Haradasınız? (kontragent / ünvan, ixtiyari)</label>
             <input type="text" id="counterpartyName" placeholder="Məs: Veyseloglu MMC / Bravo">
@@ -253,7 +256,10 @@
     function captureLocation() {
         return new Promise((resolve) => {
             if (!navigator.geolocation) {
-                resolve({coords: null, warning: 'Brauzer lokasiyanı dəstəkləmir. Giriş koordinatsız, kənardan kimi qeydə alınacaq.'});
+                resolve({
+                    coords: null,
+                    warning: 'Brauzer lokasiyanı dəstəkləmir. Giriş koordinatsız, kənardan kimi qeydə alınacaq.'
+                });
                 return;
             }
             navigator.geolocation.getCurrentPosition(
